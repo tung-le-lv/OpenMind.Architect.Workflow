@@ -1,0 +1,272 @@
+# Architect Agent Workflow
+
+Multi-agent orchestrator for senior architect work across any SaaS platform. Implements the **Orchestrator-Worker** pattern: you (the main Claude session) decompose and synthesise; specialist subagents handle focused research in parallel isolated context windows.
+
+---
+
+## Setup
+
+```bash
+# Route subagents to Sonnet so the main session reasons at full strength
+export CLAUDE_CODE_SUBAGENT_MODEL="claude-sonnet-4-6"   # bash/zsh
+$env:CLAUDE_CODE_SUBAGENT_MODEL="claude-sonnet-4-6"     # PowerShell
+
+# Open this workspace in Claude Code
+claude .
+```
+
+> For platform-specific context (tech stack, constraints), add a local `CLAUDE.md` or `.claude/context/<engagement>.md` in the target repo. The agents and workflows here are platform-agnostic.
+
+---
+
+## How to run
+
+Everything runs as a conversation inside Claude Code. There are two modes:
+
+**Workflows** — multi-agent, parallel fan-out. Use when the task spans multiple services, options, or modules. Paste the trigger phrase into the chat.
+
+**Single agents** — one focused worker. Use for a quick, targeted lookup on a single service, contract, or component. Paste the agent prompt into the chat.
+
+Claude Code does not auto-discover which workflow to use — you must name it explicitly.
+
+---
+
+## Workflows
+
+Defined in [.claude/workflows/](.claude/workflows/). Each fans out subagents in parallel then synthesises into a single deliverable.
+
+---
+
+### `story-implementation-plan`
+
+**What it does:** Takes a user story and produces a complete implementation plan from high level to low level — affected services, per-service component changes, and a cross-service ordered task list. Automatically runs cross-cutting analysis (API contracts, event contracts, security) only where needed.
+
+**Phases:** Story Analysis → Service Impact (parallel) → Cross-Cutting Analysis (parallel, conditional) → Assemble Plan
+
+**When to use:** Before implementation begins on any story that touches more than one service, introduces a contract change, or has unclear blast radius.
+
+**Inputs:**
+
+| Field | Required | Description |
+|-------|----------|-------------|
+| `story` | Yes | The user story text — As a / I want / So that, or free-form |
+| `services` | No | Known service names to scope the analysis. If omitted, the workflow infers them from the story |
+| `context` | No | Platform context — tech stack, architectural constraints |
+
+**Trigger phrase:**
+```
+Run the story-implementation-plan workflow with:
+{
+  "story": "As a user I want to receive a real-time notification when my assigned work is overdue so that I can reprioritise my queue",
+  "context": "Event-driven platform, Kafka for async, REST for sync, multi-region active/active target"
+}
+```
+
+**Output:** Summary → Acceptance criteria coverage → L1 (story end-to-end) → L2 (per-service boundary changes) → L3 (component changes) → L4 (cross-service ordered task table) → Risks and open questions
+
+---
+
+### `adr-evaluate`
+
+**What it does:** Researches N architectural options independently in parallel, then writes a complete, decisive ADR with consequences and alternatives considered.
+
+**Phases:** Research Options (parallel, one per option) → Write ADR
+
+**When to use:** Any significant architectural decision with two or more competing approaches. Each option is evaluated by an isolated subagent with no awareness of the others, avoiding anchoring bias.
+
+**Inputs:**
+
+| Field | Required | Description |
+|-------|----------|-------------|
+| `decision` | Yes | The decision statement — what is being decided |
+| `options` | Yes | Array of option names to evaluate in parallel |
+| `context` | No | Constraints, SLAs, or background the researcher needs |
+| `dimensions` | No | Override evaluation dimensions. Default: RPO/RTO, Cost, Operational Burden, Failover, Consistency, Vendor Lock-in, Maturity |
+
+**Trigger phrase:**
+```
+Run the adr-evaluate workflow with:
+{
+  "decision": "Cross-region database replication strategy for active/active",
+  "options": ["Aurora Global Database", "CockroachDB", "Vitess with CDC"],
+  "context": "RPO < 1 minute, RTO < 5 minutes, two active regions"
+}
+```
+
+**Output:** Per-option scored evaluation table → Complete ADR (Status / Context / Decision / Consequences / Alternatives Considered)
+
+---
+
+### `multi-service-analysis`
+
+**What it does:** Maps multiple bounded contexts in parallel, then synthesises a cross-service dependency report — ownership boundaries, event coupling, synchronous call chains, SPOFs, and active/active readiness.
+
+**Phases:** Map Contexts (parallel, one per service) → Synthesise
+
+**When to use:** Before a migration, platform audit, or any decision that requires understanding how services relate to each other. Also useful onboarding onto an unfamiliar platform.
+
+**Inputs:**
+
+| Field | Required | Description |
+|-------|----------|-------------|
+| `args` | Yes | Array of bounded context or service names to analyse |
+
+**Trigger phrase:**
+```
+Run the multi-service-analysis workflow for:
+["<service-a>", "<service-b>", "<service-c>"]
+```
+
+**Output:** Per-service context map → Cross-service report (ownership, coupling, call chains, SPOFs, active/active readiness, recommended actions)
+
+---
+
+### `event-flow-audit`
+
+**What it does:** Traces multiple events or topics in parallel across any broker, then produces a risk-prioritised audit report covering idempotency gaps, missing DLQs, non-idempotent consumers, and cross-region replication holes.
+
+**Phases:** Trace Flows (parallel, one per topic/event) → Audit Report
+
+**When to use:** Before an active/active rollout, a Kafka migration, or any change that touches event consumers. Also useful as a periodic architecture health check on the event layer.
+
+**Inputs:**
+
+| Field | Required | Description |
+|-------|----------|-------------|
+| `args` | Yes | Array of topic names or event type names to trace |
+
+**Trigger phrase:**
+```
+Run the event-flow-audit workflow for:
+["<event-or-topic-a>", "<event-or-topic-b>", "<event-or-topic-c>"]
+```
+
+**Output:** Per-topic event flow trace → Audit report (risk register by priority, idempotency coverage, DLQ coverage, replication gaps, top 5 recommended actions)
+
+---
+
+### `doc-sweep`
+
+**What it does:** Generates a chosen document type for multiple modules in parallel, then assembles them into a single document with table of contents, consolidated gaps list, and critical findings.
+
+**Phases:** Generate Docs (parallel, one per module) → Assemble
+
+**When to use:** Producing or refreshing BCP/DR runbooks, C4 diagrams, AsyncAPI contracts, or operational runbooks across multiple services at once.
+
+**Inputs:**
+
+| Field | Required | Description |
+|-------|----------|-------------|
+| `modules` | Yes | Array of module or service names |
+| `docType` | Yes | `C4-COMPONENT`, `BCP-DR`, `ASYNC-API`, or `RUNBOOK` |
+| `title` | No | Title for the assembled document |
+
+**Trigger phrase:**
+```
+Run the doc-sweep workflow with:
+{
+  "modules": ["<module-a>", "<module-b>", "<module-c>"],
+  "docType": "BCP-DR",
+  "title": "Platform BCP/DR Runbook v1"
+}
+```
+
+**Output:** Per-module document section → Assembled document (TOC + all sections + consolidated gaps + critical findings)
+
+---
+
+## Specialist Agents (single-agent prompts)
+
+Use these for targeted, single-item lookups without spinning up a full workflow.
+
+Defined in [.claude/agents/](.claude/agents/).
+
+---
+
+### `context-mapper` — map one bounded context
+
+```
+Use the context-mapper agent to map <context-name>.
+```
+
+---
+
+### `event-flow-tracer` — trace one event or topic
+
+```
+Use the event-flow-tracer agent to trace <topic-or-event-name>.
+Broker: <Kafka / SNS / SQS / EventBridge / Pub/Sub / webhook>.
+```
+
+---
+
+### `adr-researcher` — evaluate one option
+
+```
+Use the adr-researcher agent to evaluate "<option-name>" for the decision: <decision statement>.
+Dimensions: RPO/RTO, operational burden, cost, vendor lock-in.
+```
+
+---
+
+### `security-threat-modeler` — STRIDE one component
+
+```
+Use the security-threat-modeler agent to run a STRIDE analysis on <component-name>.
+Context: <what the component does and its trust boundaries>.
+```
+
+---
+
+### `migration-planner` — plan one migration
+
+```
+Use the migration-planner agent to plan the migration from <current state> to <target state>.
+Constraints: <zero-downtime / maintenance window OK / phased over N sprints>.
+```
+
+---
+
+### `api-contract-reviewer` — review one contract
+
+```
+Use the api-contract-reviewer agent to review the <contract-name> API.
+Type: <REST/OpenAPI / gRPC / AsyncAPI / GraphQL>.
+Focus: <breaking changes / versioning / full review>.
+```
+
+---
+
+### `doc-generator` — generate one doc section
+
+```
+Use the doc-generator agent to generate a <C4-COMPONENT / BCP-DR / ASYNC-API / RUNBOOK> for <module-name>.
+```
+
+---
+
+### `story-analyst` — decompose one story (without full workflow)
+
+```
+Use the story-analyst agent to decompose this story:
+<paste user story>
+```
+
+---
+
+### `service-impact-assessor` — assess one service's contribution to a story
+
+```
+Use the service-impact-assessor agent to assess the impact on <service-name> for this story:
+<paste user story>
+This service's role: <what it must do differently>
+```
+
+---
+
+## Orchestrator Principles
+
+1. **Commoditise the workers, concentrate the judgment** — the value is in how you decompose the problem and synthesise the findings, not in any individual worker.
+2. **Workers return summaries, not dumps** — if a specific detail must survive, workers flag it `[CRITICAL]`; don't trust summarisation to carry it automatically.
+3. **Fan-out must be explicit** — Claude is conservative about parallelism by default. State the number of subagents and their exact scope.
+4. **Watch the return context** — N detailed reports all returning to one window can fill it. Keep each worker mandate narrow and scoped to one item.
