@@ -1,0 +1,26 @@
+{
+  "mcpServers": {
+    "github": {
+      "type": "http",
+      "url": "https://api.githubcopilot.com/mcp/",
+      "headers": {
+        "Authorization": "Bearer ${GITHUB_PERSONAL_ACCESS_TOKEN}"
+      }
+    },
+    "postgres-order-db": {
+      "type": "stdio",
+      "command": "docker",
+      "args": [
+        "run",
+        "-i",
+        "--rm",
+        "--network",
+        "javasagaorchestrator_openmind-network",
+        "crystaldba/postgres-mcp",
+        "${ORDER_DB_READONLY_URI}",
+        "--access-mode=restricted"
+      ],
+      "env": {}
+    }
+  }
+}
