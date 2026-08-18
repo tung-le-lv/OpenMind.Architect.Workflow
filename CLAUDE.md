@@ -28,6 +28,7 @@ Sections: Status | Context | Decision | Consequences | Alternatives Considered
 
 ### C4 Diagrams
 Use PlantUML + C4-PlantUML macros. Level: System Context → Container → Component as needed.
+Output to `artifacts/c4-models/<system>-<level>.puml` (one file per diagram, lowercase kebab-case).
 
 ### BCP/DR Runbooks
 Format: Markdown table of failure scenarios → detection → response → recovery steps → RTO/RPO.

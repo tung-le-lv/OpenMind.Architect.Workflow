@@ -144,7 +144,55 @@ Project-scoped servers (`.mcp.json`) are shared with everyone who clones this re
 
 ---
 
-## 8. Requesting a New MCP Server
+## 8. Enterprise Adoption Roadmap: Which Servers, In What Order
+
+Not every system is equally safe to connect. Risk varies by *category*, not by vendor — decide what to adopt next using tiers, not a wishlist.
+
+### Tier 1 — Adopt first (naturally low blast radius)
+
+| System type | Example | Why it's low-risk |
+|---|---|---|
+| Source control | GitHub/GitLab (read PRs, issues, checks) | Already broadly readable; low blast radius |
+| Docs/wiki | Notion/Confluence | Pulls existing context; no write to source-of-truth systems |
+| Project tracking | Jira/Linear | Read is free; create/update tickets is reversible and audited |
+
+### Tier 2 — High value, but only after building the hard control underneath
+
+Same discipline as `order_db` in this repo: a dedicated, scoped, read-only credential *before* the MCP server goes anywhere near the system.
+
+| System type | Example | Prerequisite |
+|---|---|---|
+| Databases | Any production or staging DB | A dedicated read-only role, per database — never the app's own credential |
+| Internal APIs | Internal REST/GraphQL services | A scoped service token via the API gateway, not a raw prod credential |
+| Cloud infrastructure | AWS/GCP/Azure, read-only | A read-only IAM role — genuinely valuable for C4 diagrams and DR/multi-region analysis grounded in real infra, not memory |
+
+### Tier 3 — Real value, needs tighter scoping and often role-gating
+
+| System type | Example | Constraint |
+|---|---|---|
+| Observability | Datadog/Grafana/CloudWatch | Read-only; logs often carry PII — scrub or restrict before connecting |
+| CI/CD | Build/pipeline status and logs | Status and logs only — never wire up "trigger a deploy" without a human-approval gate in front of it |
+| Message brokers | Kafka/SNS/SQS | Topic/schema introspection only; publishing/consuming can trigger real side effects in an event-driven system |
+
+### Tier 4 — Avoid, or require human approval on every write
+
+| System type | Why |
+|---|---|
+| Production infra writes (Terraform state, IAM, deploy triggers) | Blast radius too large for a config flag to govern — needs approval-per-action, not a restriction flag |
+| Send-capable comms (Slack/email as the org) | Risk of the agent sending something wrong under a real identity — if adopted, use a clearly-labeled bot identity, never a human's account |
+| Payments/billing | Never grant write access here, regardless of what restriction is configured |
+
+### The actual selection question
+
+For any candidate system, before connecting it at all:
+
+> **Does it support a genuinely scoped, read-only credential — and what's the worst plausible action if the AI-facing restriction fails or gets bypassed?**
+
+If the answer to the first half is "no," that's the prerequisite work — not a reason to connect it anyway with only an app-level flag in front of it.
+
+---
+
+## 9. Requesting a New MCP Server
 
 If a system you need isn't connected yet:
 

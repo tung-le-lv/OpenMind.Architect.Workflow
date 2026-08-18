@@ -245,6 +245,21 @@ Use the doc-generator agent to generate a <C4-COMPONENT / BCP-DR / ASYNC-API / R
 
 ---
 
+### `c4-modeller` — produce one C4 diagram
+
+Use for dedicated C4 work at any level. `doc-generator` covers the component view as part of a doc sweep; this agent goes deeper — level-consistency checks, deployment topology, dynamic flows, and architectural findings (sync chains, stateful containers, shared datastores).
+
+```
+Use the c4-modeller agent to produce a <L1-CONTEXT / L2-CONTAINER / L3-COMPONENT / DYNAMIC / DEPLOYMENT> diagram for <system-or-container-name>.
+Scope: <what is in and out of the boundary>.
+```
+
+One diagram per invocation — fan out one agent per level to build a full diagram set.
+
+Diagrams are written to [artifacts/c4-models/](artifacts/c4-models/) as `<system>-<level>.puml`, and returned inline as well.
+
+---
+
 ### `story-analyst` — decompose one story (without full workflow)
 
 ```
