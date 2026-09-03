@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AWS deployment topology</title>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&family=Noto+Sans+KR:wght@400;500;600&family=Noto+Serif+KR:wght@400&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:   #f7f7f8;
+      --color-ink:     #18181b;
+      --color-muted:   #52525b;
+      --color-accent:  #0d9488;
+      --font-sans:     'Inter', system-ui, sans-serif;
+      --font-serif:    'Instrument Serif', 'Noto Serif KR', serif;
+      --font-mono:     'Geist Mono', ui-monospace, monospace;
+    }
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 2rem;
+    }
+    .frame { max-width: 1120px; width: 100%; }
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.5rem;
+    }
+    h1 {
+      font-family: var(--font-serif);
+      font-size: clamp(1.5rem, 2.4vw + 0.75rem, 2rem);
+      font-weight: 400;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      color: var(--color-ink);
+      margin-bottom: 1.5rem;
+    }
+    svg { width: 100%; min-width: 900px; display: block; }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Infrastructure · ap-southeast-1</p>
+    <h1>E-commerce platform — AWS deployment topology</h1>
+
+    <svg viewBox="0 0 960 600" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="aws-deployment-topology-title aws-deployment-topology-desc">
+      <title id="aws-deployment-topology-title">E-commerce platform — AWS deployment topology</title>
+      <desc id="aws-deployment-topology-desc">Runtime topology in AWS ap-southeast-1: CloudFront and S3 serve the web app to an Application Load Balancer in a public subnet, which routes to an ECS Fargate service of eight microservices in a private app tier, backed by RDS PostgreSQL, ElastiCache Redis and Amazon MSK in a private data tier, with a DynamoDB dedupe store outside the VPC.</desc>
+      <defs>
+        <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#52525b"/></marker>
+        <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#0d9488"/></marker>
+        <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#2563eb"/></marker>
+      </defs>
+
+      <rect width="100%" height="100%" fill="#f7f7f8"/>
+
+      <!-- ===== zones (bg → boundary → zones → labels → arrows → nodes) ===== -->
+
+      <!-- VPC boundary -->
+      <rect x="40" y="112" width="680" height="352" rx="8" fill="rgba(24,24,27,0.02)" stroke="rgba(24,24,27,0.30)" stroke-width="1" stroke-dasharray="4,4"/>
+      <rect x="52" y="104" width="150" height="16" rx="2" fill="#f7f7f8"/>
+      <text x="60" y="116" fill="#52525b" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.14em">VPC · 10.0.0.0/16</text>
+
+      <!-- Public subnet zone -->
+      <rect x="56" y="120" width="648" height="96" rx="8" fill="rgba(24,24,27,0.02)" stroke="rgba(24,24,27,0.10)" stroke-width="0.8"/>
+      <rect x="64" y="130" width="118" height="12" rx="2" fill="#f7f7f8"/>
+      <text x="68" y="139" fill="rgba(24,24,27,0.45)" font-size="7" font-family="'Geist Mono', monospace" letter-spacing="0.14em">PUBLIC SUBNET</text>
+
+      <!-- App tier zone -->
+      <rect x="56" y="228" width="648" height="104" rx="8" fill="rgba(24,24,27,0.02)" stroke="rgba(24,24,27,0.10)" stroke-width="0.8"/>
+      <rect x="64" y="238" width="176" height="12" rx="2" fill="#f7f7f8"/>
+      <text x="68" y="247" fill="rgba(24,24,27,0.45)" font-size="7" font-family="'Geist Mono', monospace" letter-spacing="0.14em">PRIVATE SUBNET · APP TIER</text>
+
+      <!-- Data tier zone -->
+      <rect x="56" y="344" width="648" height="104" rx="8" fill="rgba(24,24,27,0.02)" stroke="rgba(24,24,27,0.10)" stroke-width="0.8"/>
+      <rect x="64" y="354" width="182" height="12" rx="2" fill="#f7f7f8"/>
+      <text x="68" y="363" fill="rgba(24,24,27,0.45)" font-size="7" font-family="'Geist Mono', monospace" letter-spacing="0.14em">PRIVATE SUBNET · DATA TIER</text>
+
+      <!-- ===== connectors ===== -->
+
+      <!-- CloudFront/S3 -> ALB (ingress, HTTPS) -->
+      <path d="M156,100 V116 Q156,124 164,124 H472 Q480,124 480,132 V152" fill="none" stroke="#2563eb" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+      <rect x="166" y="104" width="46" height="12" rx="2" fill="#f7f7f8"/>
+      <text x="170" y="113" fill="#2563eb" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.06em">HTTPS</text>
+
+      <!-- ALB -> ECS -->
+      <path d="M480,200 V252" fill="none" stroke="#52525b" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <rect x="486" y="218" width="40" height="12" rx="2" fill="#f7f7f8"/>
+      <text x="490" y="227" fill="#52525b" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.06em">HTTP</text>
+
+      <!-- ECS -> data stores -->
+      <path d="M264,320 V372" fill="none" stroke="#52525b" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <path d="M422,320 V372" fill="none" stroke="#52525b" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <path d="M604,320 V372" fill="none" stroke="#52525b" stroke-width="1.2" marker-end="url(#arrow)"/>
+
+      <!-- ECS -> DynamoDB (egress to managed service) -->
+      <path d="M640,286 H760" fill="none" stroke="#52525b" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <rect x="668" y="268" width="44" height="12" rx="2" fill="#f7f7f8"/>
+      <text x="672" y="277" fill="#52525b" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.06em">DEDUPE</text>
+
+      <!-- ===== nodes ===== -->
+
+      <!-- CloudFront + S3 (managed edge) -->
+      <rect x="56" y="44" width="200" height="56" rx="6" fill="#f7f7f8"/>
+      <rect x="56" y="44" width="200" height="56" rx="6" fill="rgba(24,24,27,0.03)" stroke="rgba(24,24,27,0.30)" stroke-width="1"/>
+      <rect x="64" y="50" width="34" height="12" rx="2" fill="transparent" stroke="rgba(24,24,27,0.30)" stroke-width="0.8"/>
+      <text x="81" y="59" fill="rgba(24,24,27,0.55)" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">CDN</text>
+      <text x="156" y="80" fill="#18181b" font-size="12" font-weight="600" font-family="'Inter', sans-serif" text-anchor="middle">CloudFront + S3</text>
+      <text x="156" y="93" fill="#52525b" font-size="9" font-family="'Geist Mono', monospace" text-anchor="middle">web SPA assets</text>
+
+      <!-- ALB -->
+      <rect x="372" y="152" width="216" height="48" rx="6" fill="#ffffff"/>
+      <rect x="372" y="152" width="216" height="48" rx="6" fill="#ffffff" stroke="#18181b" stroke-width="1"/>
+      <rect x="380" y="158" width="34" height="12" rx="2" fill="transparent" stroke="rgba(24,24,27,0.40)" stroke-width="0.8"/>
+      <text x="397" y="167" fill="rgba(24,24,27,0.75)" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">ALB</text>
+      <text x="480" y="182" fill="#18181b" font-size="12" font-weight="600" font-family="'Inter', sans-serif" text-anchor="middle">Application Load Balancer</text>
+
+      <!-- ECS Fargate (focal) -->
+      <rect x="176" y="252" width="464" height="68" rx="6" fill="#f7f7f8"/>
+      <rect x="176" y="252" width="464" height="68" rx="6" fill="rgba(13,148,136,0.08)" stroke="#0d9488" stroke-width="1.4"/>
+      <rect x="184" y="258" width="44" height="12" rx="2" fill="transparent" stroke="rgba(13,148,136,0.55)" stroke-width="0.8"/>
+      <text x="206" y="267" fill="#0d9488" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">FARGATE</text>
+      <text x="408" y="284" fill="#18181b" font-size="12" font-weight="600" font-family="'Inter', sans-serif" text-anchor="middle">ECS Fargate service · 8 microservices</text>
+      <text x="408" y="298" fill="#52525b" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">gateway · catalog · cart · orders</text>
+      <text x="408" y="309" fill="#52525b" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">payments · inventory · shipping · notifications</text>
+
+      <!-- RDS -->
+      <rect x="176" y="372" width="176" height="68" rx="6" fill="#f7f7f8"/>
+      <rect x="176" y="372" width="176" height="68" rx="6" fill="rgba(24,24,27,0.05)" stroke="#52525b" stroke-width="1"/>
+      <rect x="184" y="378" width="30" height="12" rx="2" fill="transparent" stroke="rgba(24,24,27,0.35)" stroke-width="0.8"/>
+      <text x="199" y="387" fill="rgba(24,24,27,0.6)" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">RDS</text>
+      <text x="264" y="405" fill="#18181b" font-size="12" font-weight="600" font-family="'Inter', sans-serif" text-anchor="middle">RDS · PostgreSQL</text>
+      <text x="264" y="420" fill="#52525b" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">one instance per service</text>
+
+      <!-- Redis -->
+      <rect x="356" y="372" width="132" height="68" rx="6" fill="#f7f7f8"/>
+      <rect x="356" y="372" width="132" height="68" rx="6" fill="rgba(24,24,27,0.05)" stroke="#52525b" stroke-width="1"/>
+      <rect x="364" y="378" width="54" height="12" rx="2" fill="transparent" stroke="rgba(24,24,27,0.35)" stroke-width="0.8"/>
+      <text x="391" y="387" fill="rgba(24,24,27,0.6)" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">CACHE</text>
+      <text x="422" y="405" fill="#18181b" font-size="12" font-weight="600" font-family="'Inter', sans-serif" text-anchor="middle">ElastiCache</text>
+      <text x="422" y="420" fill="#52525b" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">Redis</text>
+
+      <!-- MSK -->
+      <rect x="516" y="372" width="176" height="68" rx="6" fill="#f7f7f8"/>
+      <rect x="516" y="372" width="176" height="68" rx="6" fill="rgba(24,24,27,0.05)" stroke="#52525b" stroke-width="1"/>
+      <rect x="524" y="378" width="30" height="12" rx="2" fill="transparent" stroke="rgba(24,24,27,0.35)" stroke-width="0.8"/>
+      <text x="539" y="387" fill="rgba(24,24,27,0.6)" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">MSK</text>
+      <text x="604" y="405" fill="#18181b" font-size="12" font-weight="600" font-family="'Inter', sans-serif" text-anchor="middle">Amazon MSK · Kafka</text>
+      <text x="604" y="420" fill="#52525b" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">3 brokers</text>
+
+      <!-- DynamoDB (managed, outside VPC) -->
+      <rect x="760" y="254" width="160" height="64" rx="6" fill="#f7f7f8"/>
+      <rect x="760" y="254" width="160" height="64" rx="6" fill="rgba(24,24,27,0.03)" stroke="rgba(24,24,27,0.30)" stroke-width="1"/>
+      <rect x="768" y="260" width="58" height="12" rx="2" fill="transparent" stroke="rgba(24,24,27,0.30)" stroke-width="0.8"/>
+      <text x="797" y="269" fill="rgba(24,24,27,0.55)" font-size="7" font-family="'Geist Mono', monospace" text-anchor="middle" letter-spacing="0.08em">MANAGED</text>
+      <text x="840" y="290" fill="#18181b" font-size="12" font-weight="600" font-family="'Inter', sans-serif" text-anchor="middle">DynamoDB</text>
+      <text x="840" y="305" fill="#52525b" font-size="8" font-family="'Geist Mono', monospace" text-anchor="middle">idempotency / dedupe store</text>
+
+      <!-- ===== legend ===== -->
+      <line x1="40" y1="500" x2="920" y2="500" stroke="rgba(24,24,27,0.12)" stroke-width="0.8"/>
+      <text x="40" y="516" fill="#52525b" font-size="8" font-family="'Geist Mono', monospace" letter-spacing="0.14em">LEGEND</text>
+
+      <rect x="40" y="528" width="16" height="12" rx="2" fill="rgba(13,148,136,0.08)" stroke="#0d9488" stroke-width="1.2"/>
+      <text x="62" y="538" fill="#52525b" font-size="9" font-family="'Geist Mono', monospace">App compute (focal)</text>
+
+      <rect x="228" y="528" width="16" height="12" rx="2" fill="#ffffff" stroke="#18181b" stroke-width="1"/>
+      <text x="250" y="538" fill="#52525b" font-size="9" font-family="'Geist Mono', monospace">Service</text>
+
+      <rect x="340" y="528" width="16" height="12" rx="2" fill="rgba(24,24,27,0.05)" stroke="#52525b" stroke-width="1"/>
+      <text x="362" y="538" fill="#52525b" font-size="9" font-family="'Geist Mono', monospace">Data store</text>
+
+      <rect x="468" y="528" width="16" height="12" rx="2" fill="rgba(24,24,27,0.03)" stroke="rgba(24,24,27,0.30)" stroke-width="1"/>
+      <text x="490" y="538" fill="#52525b" font-size="9" font-family="'Geist Mono', monospace">Managed AWS service</text>
+
+      <rect x="668" y="528" width="16" height="12" rx="2" fill="rgba(24,24,27,0.02)" stroke="rgba(24,24,27,0.30)" stroke-width="1" stroke-dasharray="4,4"/>
+      <text x="690" y="538" fill="#52525b" font-size="9" font-family="'Geist Mono', monospace">VPC / subnet boundary</text>
+    </svg>
+  </div>
+</body>
+</html>
