@@ -4,6 +4,32 @@ Multi-agent orchestrator for senior architect work across any SaaS platform. Imp
 
 ---
 
+## Contents
+
+- [Setup](#setup)
+- [How to run](#how-to-run)
+- [Workflows](#workflows)
+  - [`story-implementation-plan`](#story-implementation-plan)
+  - [`adr-evaluate`](#adr-evaluate)
+  - [`multi-service-analysis`](#multi-service-analysis)
+  - [`event-flow-audit`](#event-flow-audit)
+  - [`doc-sweep`](#doc-sweep)
+- [Specialist Agents](#specialist-agents-single-agent-prompts)
+  - [`context-mapper`](#context-mapper--map-one-bounded-context)
+  - [`event-flow-tracer`](#event-flow-tracer--trace-one-event-or-topic)
+  - [`adr-researcher`](#adr-researcher--evaluate-one-option)
+  - [`security-threat-modeler`](#security-threat-modeler--stride-one-component)
+  - [`migration-planner`](#migration-planner--plan-one-migration)
+  - [`api-contract-reviewer`](#api-contract-reviewer--review-one-contract)
+  - [`doc-generator`](#doc-generator--generate-one-doc-section)
+  - [`c4-modeller`](#c4-modeller--produce-one-c4-diagram)
+  - [`story-analyst`](#story-analyst--decompose-one-story-without-full-workflow)
+  - [`service-impact-assessor`](#service-impact-assessor--assess-one-services-contribution-to-a-story)
+- [Diagram Design](#diagram-design)
+- [Orchestrator Principles](#orchestrator-principles)
+
+---
+
 ## Setup
 
 ```bash
@@ -276,6 +302,21 @@ Use the service-impact-assessor agent to assess the impact on <service-name> for
 <paste user story>
 This service's role: <what it must do differently>
 ```
+
+---
+
+## Diagram Design
+
+The [`diagram-design`](https://github.com/cathrynlavery/diagram-design) plugin renders diagrams — C4 sketches, event flows, sequence diagrams, ER models, and ~35 other types — as self-contained editorial HTML files, so architecture deliverables look consistent instead of like generic Mermaid output.
+
+Two ways in:
+
+1. **Create from a description** — *"Draw an architecture diagram of the order service: Web, Gateway, Orders, Postgres, Kafka. Focal: Orders + Kafka. Save to `docs/diagrams/order-service.html`."*
+2. **Redraw a Mermaid or draw.io diagram** — `/diagram-design:import-mermaid <file>` or `/diagram-design:import-drawio <file>`. It rebuilds the diagram in this style (drops source coordinates/colours/fonts, keeps components and relationships), optionally retargeted with `--size`, `--detail`, `--audience`.
+
+Brand is set once via onboarding (reads a site's CSS for palette + fonts); this repo is pinned to the `openmind-health` profile. Diagrams land in [docs/diagrams/](docs/diagrams/); PlantUML C4 still goes to [artifacts/c4-models/](artifacts/c4-models/).
+
+Full guide: [docs/diagram-design-guide.md](docs/diagram-design-guide.md).
 
 ---
 
