@@ -1,32 +1,39 @@
-# Architect Agent Workflow
+# Software Architect Toolbox
 
-Multi-agent orchestrator for senior architect work across any SaaS platform. Implements the **Orchestrator-Worker** pattern: you (the main Claude session) decompose and synthesise; specialist subagents handle focused research in parallel isolated context windows.
+A working toolbox for senior software architect engagements across SaaS platforms — subagents, multi-agent workflows, skills, diagram tooling, and MCP guides, all packaged to run inside [Claude Code](https://claude.com/claude-code).
+
+The centrepiece is a multi-agent **Orchestrator-Worker** setup: the main Claude session decomposes and synthesises; specialist subagents handle focused research in parallel isolated context windows. Around it sit stack-specific skills, a diagram design system, and reference material for the team.
+
+> **More coming soon.** This toolbox is added to regularly — new agents, workflows, skills, and reference guides. See [Roadmap](#roadmap).
 
 ---
 
 ## Contents
 
+- [What's in the toolbox](#whats-in-the-toolbox)
 - [Setup](#setup)
 - [How to run](#how-to-run)
 - [Workflows](#workflows)
-  - [`story-implementation-plan`](#story-implementation-plan)
-  - [`adr-evaluate`](#adr-evaluate)
-  - [`multi-service-analysis`](#multi-service-analysis)
-  - [`event-flow-audit`](#event-flow-audit)
-  - [`doc-sweep`](#doc-sweep)
 - [Specialist Agents](#specialist-agents-single-agent-prompts)
-  - [`context-mapper`](#context-mapper--map-one-bounded-context)
-  - [`event-flow-tracer`](#event-flow-tracer--trace-one-event-or-topic)
-  - [`adr-researcher`](#adr-researcher--evaluate-one-option)
-  - [`security-threat-modeler`](#security-threat-modeler--stride-one-component)
-  - [`migration-planner`](#migration-planner--plan-one-migration)
-  - [`api-contract-reviewer`](#api-contract-reviewer--review-one-contract)
-  - [`doc-generator`](#doc-generator--generate-one-doc-section)
-  - [`c4-modeller`](#c4-modeller--produce-one-c4-diagram)
-  - [`story-analyst`](#story-analyst--decompose-one-story-without-full-workflow)
-  - [`service-impact-assessor`](#service-impact-assessor--assess-one-services-contribution-to-a-story)
+- [Skills](#skills)
 - [Diagram Design](#diagram-design)
+- [MCP Servers](#mcp-servers)
 - [Orchestrator Principles](#orchestrator-principles)
+- [Roadmap](#roadmap)
+
+---
+
+## What's in the toolbox
+
+| Category | What it is | Where |
+|----------|------------|-------|
+| **Workflows** | Multi-agent, parallel fan-out then synthesis into one deliverable (ADRs, plans, audits, doc sets) | [.claude/workflows/](.claude/workflows/) |
+| **Specialist agents** | Single-purpose workers for one service, contract, option, or diagram | [.claude/agents/](.claude/agents/) |
+| **Design-review agents** | `architect` (DDD + event-driven) and `java-architect` (JVM stack) for validating designs | [.claude/agents/](.claude/agents/) |
+| **Skills** | Auto-activating engineering standards for a .NET / Kafka / MongoDB / Angular stack | [.claude/skills/](.claude/skills/) |
+| **Diagram Design** | Editorial-quality diagram rendering (C4, event flows, sequence, ER, ~35 types) via the `diagram-design` plugin | [docs/diagram-design-guide.md](docs/diagram-design-guide.md) |
+| **MCP guides** | Team reference on what MCP servers are and how to use them safely | [docs/mcp-servers-guide.md](docs/mcp-servers-guide.md) |
+| **Role defaults** | Architect role, output standards, and architectural constraints that apply to every engagement | [CLAUDE.md](CLAUDE.md) |
 
 ---
 
@@ -41,7 +48,7 @@ $env:CLAUDE_CODE_SUBAGENT_MODEL="claude-sonnet-4-6"     # PowerShell
 claude .
 ```
 
-> For platform-specific context (tech stack, constraints), add a local `CLAUDE.md` or `.claude/context/<engagement>.md` in the target repo. The agents and workflows here are platform-agnostic.
+> For platform-specific context (tech stack, constraints), add a local `CLAUDE.md` or `.claude/context/<engagement>.md` in the target repo. The agents and workflows here are platform-agnostic; the [skills](#skills) assume a specific stack — adapt or disable them per engagement.
 
 ---
 
@@ -305,6 +312,33 @@ This service's role: <what it must do differently>
 
 ---
 
+### `architect` / `java-architect` — design review
+
+`architect` validates a design against DDD and event-driven principles — bounded contexts, service boundaries, integration patterns, contracts, projections, process managers. `java-architect` reviews a Java/JVM service for architectural soundness — package structure, layering, DI, Spring Boot / Jakarta EE conventions, concurrency, transaction boundaries, dependency governance.
+
+```
+Use the architect agent to review this design: <paste design / link to code>.
+```
+
+---
+
+## Skills
+
+Auto-activating engineering standards in [.claude/skills/](.claude/skills/). Each declares when it activates and encodes the conventions for a specific stack (currently .NET services, Apache Kafka + KafkaFlow, MongoDB, Angular). Adapt or remove them per engagement.
+
+| Skill | Activates when |
+|-------|----------------|
+| [`ddd-design`](.claude/skills/ddd-design/SKILL.md) | Designing domain models — aggregates, value objects, domain services, bounded contexts |
+| [`microservices`](.claude/skills/microservices/SKILL.md) | Designing service boundaries, API contracts, gRPC, gateway, Docker/Kubernetes config |
+| [`event-driven`](.claude/skills/event-driven/SKILL.md) | Designing message flows, integration events, Kafka topics, async communication |
+| [`database`](.claude/skills/database/SKILL.md) | Data modelling, queries, SQL vs NoSQL, MongoDB collections / indexes / aggregation |
+| [`frontend`](.claude/skills/frontend/SKILL.md) | Building or modifying Angular components, services, routes, forms, pipes |
+| [`infra`](.claude/skills/infra/SKILL.md) | Local dev environment, Docker Compose, container / broker / database config |
+| [`security-audit`](.claude/skills/security-audit/SKILL.md) | Reviewing auth, input validation, secret handling; preparing for security review |
+| [`refactor`](.claude/skills/refactor/SKILL.md) | Refactoring, simplifying, extracting, or cleaning up existing code |
+
+---
+
 ## Diagram Design
 
 The [`diagram-design`](https://github.com/cathrynlavery/diagram-design) plugin renders diagrams — C4 sketches, event flows, sequence diagrams, ER models, and ~35 other types — as self-contained editorial HTML files, so architecture deliverables look consistent instead of like generic Mermaid output.
@@ -320,9 +354,30 @@ Full guide: [docs/diagram-design-guide.md](docs/diagram-design-guide.md).
 
 ---
 
+## MCP Servers
+
+The workspace is wired to MCP servers ([.mcp.json](.mcp.json)) so agents can talk to real systems instead of working from pasted snippets — currently a read-only `postgres-order-db` and a `github` server. Both need credentials in your environment (`GITHUB_PERSONAL_ACCESS_TOKEN`, `ORDER_DB_READONLY_URI`) before their tools are available.
+
+New to MCP, or want the team-wide rules on using it safely? Read [docs/mcp-servers-guide.md](docs/mcp-servers-guide.md).
+
+---
+
 ## Orchestrator Principles
 
 1. **Commoditise the workers, concentrate the judgment** — the value is in how you decompose the problem and synthesise the findings, not in any individual worker.
 2. **Workers return summaries, not dumps** — if a specific detail must survive, workers flag it `[CRITICAL]`; don't trust summarisation to carry it automatically.
 3. **Fan-out must be explicit** — Claude is conservative about parallelism by default. State the number of subagents and their exact scope.
 4. **Watch the return context** — N detailed reports all returning to one window can fill it. Keep each worker mandate narrow and scoped to one item.
+
+---
+
+## Roadmap
+
+The toolbox is actively growing. Planned and in progress:
+
+- More specialist agents (cost modelling, data-contract governance, observability review)
+- Additional workflows for platform audits and resilience testing
+- Stack-agnostic skill variants alongside the current .NET / Kafka / Angular set
+- Expanded reference guides (ADR patterns, event contract catalogues, DR runbook templates)
+
+Suggestions and contributions welcome — open an issue or PR.
